@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เครื่องคำนวณความถี่น้ำหลาก — ลุ่มน้ำมูลส่วนที่ 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: #1F4E79;
+  --primary-light: #2E75B6;
+  --accent: #C65911;
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --border: #cbd5e1;
+  --text: #1e293b;
+  --muted: #64748b;
+  --success: #166534;
+  --hl: #FEF3C7;
+  --input-bg: #FFF8E7;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Sarabun", "TH Sarabun New", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  font-size: 15px;
+}
+.topbar {
+  background: linear-gradient(135deg, #1F4E79 0%, #2E75B6 100%);
+  color: #fff;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.topbar h1 { font-size: 1.25rem; font-weight: 700; }
+.topbar .sub { font-size: 0.85rem; opacity: .9; }
+.topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border: none; border-radius: 6px;
+  font-family: inherit; font-size: 0.9rem; font-weight: 600;
+  cursor: pointer; transition: all .15s;
+}
+.btn-primary { background: #fff; color: var(--primary); }
+.btn-primary:hover { background: #e0f2fe; }
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-accent:hover { background: #a34a0e; }
+.btn-outline { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.6); }
+.btn-outline:hover { background: rgba(255,255,255,.15); }
+.container { max-width: 1280px; margin: 0 auto; padding: 20px 16px 60px; }
+.card {
+  background: var(--card);
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+}
+.card h2 {
+  font-size: 1.1rem; color: var(--primary);
+  border-bottom: 2px solid var(--primary);
+  padding-bottom: 6px; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.card h2 .badge {
+  background: var(--primary); color: #fff;
+  font-size: 0.7rem; padding: 2px 8px; border-radius: 10px;
+  font-weight: 600;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+@media (max-width: 900px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+.form-group { margin-bottom: 12px; }
+.form-group label {
+  display: block; font-size: 0.85rem; font-weight: 600;
+  color: var(--muted); margin-bottom: 4px;
+}
+.form-group input, .form-group select {
+  width: 100%; padding: 9px 12px;
+  border: 1.5px solid var(--border); border-radius: 6px;
+  font-family: inherit; font-size: 0.95rem;
+  background: var(--input-bg); color: var(--text);
+  transition: border-color .15s;
+}
+.form-group input:focus, .form-group select:focus {
+  outline: none; border-color: var(--primary-light);
+  box-shadow: 0 0 0 3px rgba(46,117,182,.15);
+}
+.form-group input[readonly] { background: #f1f5f9; cursor: default; }
+.result-box {
+  background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+  border: 1.5px solid #86efac; border-radius: 8px;
+  padding: 14px 18px; text-align: center;
+}
+.result-box .label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.result-box .value { font-size: 1.6rem; font-weight: 700; color: var(--success); }
+.result-box .unit { font-size: 0.85rem; color: var(--muted); }
+.eq-display {
+  background: #eff6ff; border-left: 4px solid var(--primary);
+  padding: 8px 14px; border-radius: 0 6px 6px 0;
+  font-size: 0.9rem; margin-top: 8px;
+}
+table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+th, td {
+  border: 1px solid #94a3b8; padding: 5px 7px;
+  text-align: center; font-size: 0.82rem; vertical-align: middle;
+}
+th { background: var(--primary); color: #fff; font-weight: 600; }
+tr:nth-child(even) td { background: #F0F5FA; }
+tr.hl td { background: var(--hl) !important; font-weight: 700; }
+tr.avg td { background: #E2EFDA !important; font-weight: 600; }
+td.left { text-align: left; padding-left: 8px; }
+.tabs {
+  display: flex; gap: 0; border-bottom: 2px solid var(--border);
+  margin-bottom: 18px; overflow-x: auto;
+}
+.tab {
+  padding: 10px 18px; font-weight: 600; font-size: 0.9rem;
+  cursor: pointer; border: none; background: transparent;
+  color: var(--muted); border-bottom: 3px solid transparent;
+  font-family: inherit; white-space: nowrap; transition: all .15s;
+}
+.tab:hover { color: var(--primary); background: #f0f7ff; }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.chart-container { position: relative; height: 340px; margin-top: 12px; }
+.project-input {
+  width: 100%; padding: 8px 12px; border: 1.5px solid var(--border);
+  border-radius: 6px; font-family: inherit; font-size: 0.95rem;
+  background: var(--input-bg);
+}
+.footer-bar {
+  text-align: center; padding: 16px; color: var(--muted);
+  font-size: 0.85rem; border-top: 1px solid var(--border); margin-top: 20px;
+}
+.ref-table td.rp { font-weight: 700; width: 18%; text-align: center; }
+.ref-table td.use { text-align: left; padding-left: 12px; }
+.scroll-x { overflow-x: auto; }
+.info-note {
+  background: #fef9c3; border: 1px solid #fde047; border-radius: 6px;
+  padding: 8px 12px; font-size: 0.82rem; color: #713f12; margin-top: 8px;
+}
+
+/* ========== REPORT (on-screen preview) ========== */
+#reportSection { display: none; }
+.report-page {
+  background: #fff;
+  border: 1px solid #94a3b8;
+  border-radius: 4px;
+  padding: 18px 20px 16px;
+  margin-bottom: 24px;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+}
+.report-page .page-body { flex: 0 0 auto; }
+.report-page .page-spacer { flex: 1 1 auto; min-height: 12px; }
+.doc-title {
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #1F4E79;
+  margin: 0 0 2px 0;
+  line-height: 1.35;
+}
+.doc-sub {
+  text-align: center;
+  font-size: 0.88rem;
+  color: #334155;
+  margin: 0 0 10px 0;
+  line-height: 1.4;
+}
+.report-footer {
+  flex: 0 0 auto;
+  margin-top: auto;
+  border-top: 0.6pt solid #94a3b8;
+  padding-top: 4px;
+  text-align: right;
+  font-size: 0.85rem;
+  color: #334155;
+  width: 100%;
+}
+.report-footer div { line-height: 1.35; margin: 0; }
+
+/* Report table styles matching PDF sample */
+.rpt-table { width: 100%; border-collapse: collapse; margin: 0 0 6px 0; table-layout: fixed; }
+.rpt-table th {
+  background-color: #1F4E79 !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  border: 1px solid #64748b;
+  padding: 3px 4px;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 9.5pt;
+  line-height: 1.25;
+}
+.rpt-table td {
+  border: 1px solid #64748b;
+  padding: 2px 3px;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 9pt;
+  line-height: 1.3;
+  color: #1e293b;
+  background: #ffffff;
+}
+.rpt-table tr:nth-child(even) td { background-color: #F0F5FA !important; }
+.rpt-table tr.hl td {
+  background-color: #FEF3C7 !important;
+  font-weight: 700 !important;
+}
+.rpt-table tr.avg td {
+  background-color: #E2EFDA !important;
+  font-weight: 600 !important;
+}
+.rpt-table td.left { text-align: left; padding-left: 5px; }
+.rpt-table td.small { font-size: 8pt; }
+.rpt-table.compact th { font-size: 8.5pt; padding: 2px 2px; }
+.rpt-table.compact td { font-size: 8pt; padding: 1px 2px; }
+
+/* Input-style table (yellow cells) like PDF page 4 */
+.rpt-input-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.rpt-input-table th {
+  background: #1F4E79 !important; color: #fff !important;
+  border: 1px solid #64748b; padding: 5px 8px; font-size: 11pt; text-align: center;
+}
+.rpt-input-table td {
+  border: 1px solid #64748b; padding: 5px 8px; font-size: 11pt;
+  background: #FFF8E7 !important;
+}
+.rpt-input-table td:first-child { text-align: left; width: 55%; }
+.rpt-input-table td:nth-child(2) { text-align: center; font-weight: 600; }
+.rpt-input-table td:nth-child(3) { text-align: center; color: #64748b; }
+
+.rpt-section-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1F4E79;
+  border-bottom: 1.5px solid #1F4E79;
+  padding-bottom: 2px;
+  margin: 10px 0 6px 0;
+}
+
+/* Criteria / ref table */
+.rpt-ref-table { width: 100%; border-collapse: collapse; }
+.rpt-ref-table th {
+  background: #1F4E79 !important; color: #fff !important;
+  border: 1px solid #64748b; padding: 6px 10px; font-size: 11pt;
+}
+.rpt-ref-table td {
+  border: 1px solid #64748b; padding: 6px 10px; font-size: 11pt;
+}
+.rpt-ref-table tr:nth-child(even) td { background: #F0F5FA !important; }
+.rpt-ref-table td.rp { text-align: center; font-weight: 700; width: 18%; }
+.rpt-ref-table td.use { text-align: left; padding-left: 12px; }
+
+.rpt-chart-wrap {
+  width: 100%;
+  text-align: center;
+  margin-top: 8px;
+}
+.rpt-chart-wrap img {
+  max-width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+}
+
+/* ========== PRINT STYLES (match sample PDF) ========== */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm 10mm 8mm 12mm;
+  }
+  @page landscape {
+    size: A4 landscape;
+    margin: 8mm 8mm 6mm 10mm;
+  }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+  html, body {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-family: "Sarabun", "TH Sarabun New", sans-serif !important;
+    font-size: 11pt !important;
+    color: #1e293b !important;
+  }
+  .topbar, .tabs, .no-print, .footer-bar, .card, .tab-panel { display: none !important; }
+  .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+  #reportSection { display: block !important; }
+
+  .report-page {
+    page-break-after: always !important;
+    page-break-inside: avoid !important;
+    break-after: page !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: relative !important;
+    background: #fff !important;
+    display: flex !important;
+    flex-direction: column !important;
+    /* ความสูงพื้นที่พิมพ์ A4 แนวตั้ง (หัก margin @page) */
+    height: 270mm !important;
+    min-height: 270mm !important;
+    max-height: 270mm !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .report-page:last-child { page-break-after: auto !important; break-after: auto !important; }
+
+  /* Landscape pages: 1,2,3,5,8 — ความสูง A4 แนวนอน */
+  .report-page.land {
+    page: landscape;
+    height: 190mm !important;
+    min-height: 190mm !important;
+    max-height: 190mm !important;
+  }
+  .report-page.port {
+    height: 270mm !important;
+    min-height: 270mm !important;
+    max-height: 270mm !important;
+  }
+
+  .report-page .page-body {
+    flex: 0 0 auto !important;
+    padding: 2mm 1mm 0 1mm !important;
+  }
+  .report-page .page-spacer {
+    flex: 1 1 auto !important;
+    min-height: 4mm !important;
+  }
+
+  .doc-title {
+    text-align: center !important;
+    font-size: 14pt !important;
+    font-weight: 700 !important;
+    color: #1F4E79 !important;
+    margin: 0 0 2px 0 !important;
+    line-height: 1.35 !important;
+  }
+  .doc-sub {
+    text-align: center !important;
+    font-size: 10pt !important;
+    color: #334155 !important;
+    margin: 0 0 6px 0 !important;
+    line-height: 1.35 !important;
+  }
+
+  /* ท้ายกระดาษ — ดันลงล่างสุดด้วย flex */
+  .report-footer {
+    position: relative !important;
+    flex: 0 0 auto !important;
+    margin-top: auto !important;
+    margin-bottom: 0 !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    border-top: 0.6pt solid #94a3b8 !important;
+    padding: 3px 2mm 1mm 2mm !important;
+    text-align: right !important;
+    font-size: 10pt !important;
+    color: #334155 !important;
+    background: #fff !important;
+  }
+  .report-footer div { line-height: 1.3 !important; margin: 0 !important; }
+
+  .rpt-table th {
+    background-color: #1F4E79 !important;
+    color: #ffffff !important;
+    font-size: 8pt !important;
+    padding: 2px 2px !important;
+  }
+  .rpt-table td {
+    font-size: 7.5pt !important;
+    padding: 1px 2px !important;
+  }
+  .rpt-table.compact th { font-size: 7.5pt !important; padding: 1.5px 1px !important; }
+  .rpt-table.compact td { font-size: 7pt !important; padding: 1px 1px !important; }
+  .rpt-table tr:nth-child(even) td { background-color: #F0F5FA !important; }
+  .rpt-table tr.hl td { background-color: #FEF3C7 !important; font-weight: 700 !important; }
+  .rpt-table tr.avg td { background-color: #E2EFDA !important; font-weight: 600 !important; }
+
+  .rpt-input-table th { font-size: 10pt !important; padding: 4px 6px !important; background: #1F4E79 !important; color: #fff !important; }
+  .rpt-input-table td { font-size: 10pt !important; padding: 4px 6px !important; background: #FFF8E7 !important; }
+
+  .rpt-ref-table th { font-size: 10pt !important; padding: 4px 8px !important; background: #1F4E79 !important; color: #fff !important; }
+  .rpt-ref-table td { font-size: 10pt !important; padding: 4px 8px !important; }
+  .rpt-ref-table tr:nth-child(even) td { background: #F0F5FA !important; }
+
+  .rpt-section-title { font-size: 11pt !important; margin: 6px 0 4px 0 !important; }
+
+  .rpt-chart-wrap img { max-height: 155mm !important; }
+
+  /* Portrait pages need a bit more vertical space */
+  .report-page.port .rpt-input-table td,
+  .report-page.port .rpt-input-table th { font-size: 11pt !important; padding: 5px 8px !important; }
+  .report-page.port .rpt-table th { font-size: 9pt !important; }
+  .report-page.port .rpt-table td { font-size: 9pt !important; padding: 3px 4px !important; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div>
+    <h1>เครื่องคำนวณความถี่น้ำหลาก (Flood Frequency Calculator)</h1>
+    <div class="sub">ลุ่มน้ำมูลส่วนที่ 1 | อ้างอิง สนทช. (2563) และรายงานลุ่มน้ำหลักฯ (พ.ศ. 2544 / 2548)</div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-outline" onclick="resetDefaults()">↺ ค่าเริ่มต้น</button>
+    <button class="btn btn-primary" onclick="showReport()">📄 ดูรายงาน</button>
+    <button class="btn btn-accent" onclick="printReport()">🖨 พิมพ์ / ส่งออก PDF</button>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- PROJECT NAME -->
+<div class="card no-print">
+  <div class="form-group" style="margin:0">
+    <label>ชื่อโครงการ</label>
+    <input type="text" id="projectName" class="project-input"
+      value="โครงการประตูระบายน้ำบ้านสนวน ตำบลหนองไข่น้ำ อำเภอเมืองนครราชสีมา จังหวัดนครราชสีมา"
+      oninput="recalc()">
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs no-print">
+  <button class="tab active" data-tab="tab-input" onclick="switchTab(this)">1. ข้อมูลนำเข้า & คำนวณ</button>
+  <button class="tab" data-tab="tab-qm" onclick="switchTab(this)">2. น้ำท่า (QM)</button>
+  <button class="tab" data-tab="tab-qf" onclick="switchTab(this)">3. น้ำหลาก (QF)</button>
+  <button class="tab" data-tab="tab-data" onclick="switchTab(this)">4. ฐานข้อมูลอ้างอิง</button>
+  <button class="tab" data-tab="tab-criteria" onclick="switchTab(this)">5. เกณฑ์ออกแบบ</button>
+</div>
+
+<!-- ========== TAB 1: INPUT ========== -->
+<div id="tab-input" class="tab-panel active no-print">
+  <div class="grid-2">
+    <!-- QM Inputs -->
+    <div class="card">
+      <h2>ปริมาณน้ำท่ารายปีเฉลี่ย (QM) <span class="badge">น้ำท่า</span></h2>
+      <div class="form-group">
+        <label>พื้นที่รับน้ำ (A) ตร.กม.</label>
+        <input type="number" id="areaA" value="105" min="0.1" step="0.1" oninput="recalc()">
+      </div>
+      <div class="form-group">
+        <label>เลือกสมการ QM</label>
+        <select id="eqQM" onchange="recalc()"></select>
+      </div>
+      <div class="form-group">
+        <label>เลือกสถานีกระจายน้ำรายเดือน</label>
+        <select id="staQM" onchange="recalc()"></select>
+      </div>
+      <div class="eq-display" id="eqQMDisplay">—</div>
+      <div class="result-box" style="margin-top:12px">
+        <div class="label">ปริมาณน้ำท่ารายปีเฉลี่ย (QM)</div>
+        <div class="value" id="qmValue">—</div>
+        <div class="unit">ล้าน ม.³/ปี</div>
+      </div>
+    </div>
+    <!-- QF Inputs -->
+    <div class="card">
+      <h2>ปริมาณน้ำหลากสูงสุด (QF) <span class="badge">น้ำหลาก</span></h2>
+      <div class="form-group">
+        <label>พื้นที่รับน้ำ (A) ตร.กม. <span style="font-weight:400;color:var(--muted)">(เชื่อมจาก QM)</span></label>
+        <input type="number" id="areaAQF" value="105" readonly>
+      </div>
+      <div class="form-group">
+        <label>เลือกสมการ QF2.33</label>
+        <select id="eqQF" onchange="recalc()"></select>
+      </div>
+      <div class="form-group">
+        <label>เลือกสถานีอัตราส่วน QTr / QF2.33</label>
+        <select id="staQF" onchange="recalc()"></select>
+      </div>
+      <div class="eq-display" id="eqQFDisplay">—</div>
+      <div class="result-box" style="margin-top:12px">
+        <div class="label">QF2.33 (รอบปีเฉลี่ย)</div>
+        <div class="value" id="qf233Value">—</div>
+        <div class="unit">ม.³/วินาที</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Summary -->
+  <div class="card">
+    <h2>สรุปผลลัพธ์ด่วน</h2>
+    <div class="scroll-x">
+      <table id="quickSummary">
+        <thead>
+          <tr>
+            <th>รอบปี</th>
+            <th>2 ปี</th><th>5 ปี</th><th>10 ปี</th><th>20 ปี</th><th>25 ปี</th>
+            <th>50 ปี</th><th>100 ปี</th><th>200 ปี</th><th>500 ปี</th><th>1,000 ปี</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="quickRatios"><td><strong>อัตราส่วน</strong></td></tr>
+          <tr id="quickQTr"><td><strong>QTr (ม.³/วิ)</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========== TAB 2: QM DETAIL ========== -->
+<div id="tab-qm" class="tab-panel no-print">
+  <div class="card">
+    <h2>การคำนวณปริมาณน้ำท่ารายปีและรายเดือนเฉลี่ย (QM)</h2>
+    <p id="qmProjectLine" style="text-align:center;color:var(--muted);margin-bottom:12px"></p>
+    <div class="scroll-x">
+      <table>
+        <thead>
+          <tr>
+            <th>รายการ</th><th>หน่วย</th>
+            <th>เม.ย.</th><th>พ.ค.</th><th>มิ.ย.</th><th>ก.ค.</th><th>ส.ค.</th><th>ก.ย.</th>
+            <th>ต.ค.</th><th>พ.ย.</th><th>ธ.ค.</th><th>ม.ค.</th><th>ก.พ.</th><th>มี.ค.</th>
+            <th>รวม</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="rowPct"><td class="left"><strong>% การกระจาย</strong></td><td>%</td></tr>
+          <tr id="rowVol"><td class="left"><strong>ปริมาณ</strong></td><td>ล้าน ม.³</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="chart-container">
+      <canvas id="chartQM"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ========== TAB 3: QF DETAIL ========== -->
+<div id="tab-qf" class="tab-panel no-print">
+  <div class="card">
+    <h2>การวิเคราะห์ความถี่น้ำหลากและปริมาณน้ำนองสูงสุด (QF)</h2>
+    <p id="qfProjectLine" style="text-align:center;color:var(--muted);margin-bottom:12px"></p>
+    <div class="info-note" id="qfUsageNote"></div>
+    <div class="scroll-x" style="margin-top:12px">
+      <table>
+        <thead>
+          <tr>
+            <th>รายการ</th><th>หน่วย</th>
+            <th>2 ปี</th><th>5 ปี</th><th>10 ปี</th><th>20 ปี</th><th>25 ปี</th>
+            <th>50 ปี</th><th>100 ปี</th><th>200 ปี</th><th>500 ปี</th><th>1,000 ปี</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="rowRatio"><td class="left"><strong>อัตราส่วน QTr/QF2.33</strong></td><td>เท่า</td></tr>
+          <tr id="rowQTr"><td class="left"><strong>ปริมาณน้ำนองสูงสุด</strong></td><td>ม.³/วิ</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="chart-container">
+      <canvas id="chartQF"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ========== TAB 4: REFERENCE DATA ========== -->
+<div id="tab-data" class="tab-panel no-print">
+  <div class="card">
+    <h2>ตารางที่ 1: เปอร์เซ็นต์การกระจายปริมาณน้ำท่ารายเดือนเฉลี่ย (%)</h2>
+    <div class="scroll-x">
+      <table id="table1" class="tbl-data">
+        <thead>
+          <tr>
+            <th>ลำดับ</th><th>รหัสและชื่อสถานี</th>
+            <th>เม.ย.</th><th>พ.ค.</th><th>มิ.ย.</th><th>ก.ค.</th><th>ส.ค.</th><th>ก.ย.</th>
+            <th>ต.ค.</th><th>พ.ย.</th><th>ธ.ค.</th><th>ม.ค.</th><th>ก.พ.</th><th>มี.ค.</th><th>รวม</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h2>ตารางที่ 2: อัตราส่วน QTr / QF2.33 ตามรอบปีการเกิดซ้ำ</h2>
+    <div class="scroll-x">
+      <table id="table2">
+        <thead>
+          <tr>
+            <th rowspan="2">ลำดับ</th><th rowspan="2">ลำน้ำ</th><th rowspan="2">ชื่อสถานี</th><th rowspan="2">รหัส</th>
+            <th colspan="10">อัตราส่วน QTr / QF2.33</th>
+            <th rowspan="2">ตำแหน่งหัวงานที่นำไปใช้</th>
+          </tr>
+          <tr>
+            <th>2 ปี</th><th>5 ปี</th><th>10 ปี</th><th>20 ปี</th><th>25 ปี</th>
+            <th>50 ปี</th><th>100 ปี</th><th>200 ปี</th><th>500 ปี</th><th>1,000 ปี</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h2>ตารางที่ 3: สมการ QM = a × A<sup>b</sup></h2>
+      <div class="scroll-x">
+        <table id="table3">
+          <thead>
+            <tr>
+              <th>ลำดับ</th><th>กลุ่มลุ่มน้ำ / บริเวณ</th><th>a</th><th>b</th><th>R²</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>ตารางที่ 4: สมการ QF2.33 = a × A<sup>b</sup></h2>
+      <div class="scroll-x">
+        <table id="table4">
+          <thead>
+            <tr>
+              <th>ลำดับ</th><th>กลุ่มลุ่มน้ำ / บริเวณ</th><th>a</th><th>b</th><th>R²</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== TAB 5: CRITERIA ========== -->
+<div id="tab-criteria" class="tab-panel no-print">
+  <div class="card">
+    <h2>เกณฑ์การเลือกรอบปีน้ำหลากเพื่อออกแบบอาคารหัวงาน</h2>
+    <p style="text-align:center;color:var(--muted);margin-bottom:12px">
+      อ้างอิง: คู่มืองานเขื่อนดินขนาดเล็กและฝาย, ปราโมทย์ ไม้กลัด, 1981
+    </p>
+    <table class="ref-table">
+      <thead>
+        <tr><th>รอบปีน้ำหลาก</th><th>ใช้สำหรับอาคาร</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="rp">10 ปี</td><td class="use">งานออกแบบ Coffer Dam เขื่อนขนาดกลาง</td></tr>
+        <tr><td class="rp">20 ปี</td><td class="use">ก. งานออกแบบ Coffer Dam เขื่อนขนาดใหญ่<br>ข. งานออกแบบท่อระบายน้ำลอดถนน</td></tr>
+        <tr><td class="rp">30 ปี</td><td class="use">งานออกแบบฝายกึ่งถาวร</td></tr>
+        <tr><td class="rp">50 ปี</td><td class="use">งานออกแบบอ่างเก็บน้ำขนาดเล็กและฝายถาวร</td></tr>
+        <tr><td class="rp">100 ปี</td><td class="use">ก. งานออกแบบประตูระบายน้ำ<br>ข. งานออกแบบ Service Spillway เขื่อนขนาดใหญ่และขนาดกลาง</td></tr>
+        <tr><td class="rp">500 ปี</td><td class="use">งานออกแบบ Emergency Spillway ของ ปตร.และเขื่อนขนาดกลาง</td></tr>
+        <tr><td class="rp">1,000 ปี</td><td class="use">งานออกแบบ Emergency Spillway ของเขื่อนขนาดใหญ่</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== REPORT SECTION (for print) ========== -->
+<div id="reportSection">
+  <!-- Page 1: Table 1 (landscape) -->
+  <div class="report-page land" id="rp1">
+    <div class="page-body">
+<div class="doc-title">ตารางที่ 1: เปอร์เซ็นต์การกระจายปริมาณน้ำท่ารายเดือนเฉลี่ย (%)</div>
+    <div class="doc-sub" id="rp1-sub"></div>
+    <table class="rpt-table compact" id="rp-t1"><thead></thead><tbody></tbody></table>
+    </div>
+    <div class="page-spacer"></div>
+    <div class="report-footer">
+      <div>ฝ่ายปรับปรุงบำรุงรักษา</div>
+      <div>ส่วนบริหารจัดการน้ำและบำรุงรักษา สชป.8</div>
+    </div>
+  </div>
+  <!-- Page 2: Table 2 (landscape) -->
+  <div class="report-page land" id="rp2">
+    <div class="page-body">
+<div class="doc-title">ตารางที่ 2: อัตราส่วนปริมาณน้ำหลากสูงสุดรอบปีต่าง ๆ ต่อ QF2.33</div>
+    <div class="doc-sub" id="rp2-sub"></div>
+    <table class="rpt-table compact" id="rp-t2"><thead></thead><tbody></tbody></table>
+    </div>
+    <div class="page-spacer"></div>
+    <div class="report-footer">
+      <div>ฝ่ายปรับปรุงบำรุงรักษา</div>
+      <div>ส่วนบริหารจัดการน้ำและบำรุงรักษา สชป.8</div>
+    </div>
+  </div>
+  <!-- Page 3: Tables 3 & 4 (landscape) -->
+  <div class="report-page land" id="rp3">
+    <div class="page-body">
+<div class="doc-title">ตารางที่ 3 และตารางที่ 4: สมการความสัมพันธ์ QM และ QF2.33 กับพื้นที่รับน้ำ (A)</div>
+    <div class="doc-sub" id="rp3-sub"></div>
+    <div class="rpt-section-title">ตารางที่ 3: สมการความสัมพันธ์ปริมาณน้ำท่ารายปีเฉลี่ย (QM) กับพื้นที่รับน้ำ (A)</div>
+    <table class="rpt-table" id="rp-t3"><thead></thead><tbody></tbody></table>
+    <div class="rpt-section-title" style="margin-top:14px">ตารางที่ 4: สมการความสัมพันธ์ปริมาณน้ำหลากสูงสุดฉับพลันรายปีเฉลี่ย (QF2.33) กับพื้นที่รับน้ำ (A)</div>
+    <table class="rpt-table" id="rp-t4"><thead></thead><tbody></tbody></table>
+    </div>
+    <div class="page-spacer"></div>
+    <div class="report-footer">
+      <div>ฝ่ายปรับปรุงบำรุงรักษา</div>
+      <div>ส่วนบริหารจัดการน้ำและบำรุงรักษา สชป.8</div>
+    </div>
+  </div>
+  <!-- Page 4: QM Calculation (portrait) -->
+  <div class="report-page port" id="rp4">
+    <div class="page-body">
+<div class="doc-title">การคำนวณปริมาณน้ำท่ารายปีและรายเดือนเฉลี่ย (QM)</div>
+    <div class="doc-sub" id="rp4-sub"></div>
+    <div class="rpt-section-title" id="rp4-input-title">ข้อมูลนำเข้า</div>
+    <table class="rpt-input-table" id="rp-qm-input">
+      <thead><tr><th style="text-align:left;padding-left:8px">รายการ</th><th>ค่า</th><th>หน่วย</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="rpt-section-title" id="rp4-month-title">เปอร์เซ็นต์การกระจายและปริมาณน้ำท่ารายเดือน</div>
+    <table class="rpt-table" id="rp-qm-monthly"><thead></thead><tbody></tbody></table>
+    </div>
+    <div class="page-spacer"></div>
+    <div class="report-footer">
+      <div>ฝ่ายปรับปรุงบำรุงรักษา</div>
+      <div>ส่วนบริหารจัดการน้ำและบำรุงรักษา สชป.8</div>
+    </div>
+  </div>
+  <!-- Page 5: QM Chart (landscape) -->
+  <div class="report-page land" id="rp5">
+    <div class="page-body">
+<div class="doc-title">กราฟการกระจายปริมาณน้ำท่ารายเดือน</div>
+    <div class="doc-sub" id="rp5-sub"></div>
+    <div class="rpt-chart-wrap">
+      <img id="rp-chart-qm" alt="กราฟการกระจายปริมาณน้ำท่ารายเดือน">
+    </div>
+    </div>
+    <div class="page-spacer"></div>
+    <div class="report-footer">
+      <div>ฝ่ายปรับปรุงบำรุงรักษา</div>
+      <div>ส่วนบริหารจัดการน้ำและบำรุงรักษา สชป.8</div>
+    </div>
+  </div>
+  <!-- Page 6: QF Calculation (portrait) -->
+  <div class="report-page port" id="rp6">
+    <div class="page-body">
+<div class="doc-title">การวิเคราะห์ความถี่น้ำหลากและปริมาณน้ำนองสูงสุด (QF)</div>
+    <div class="doc-sub" id="rp6-sub"></div>
+    <div class="rpt-section-title" id="rp6-input-title">ข้อมูลนำเข้า</div>
+    <table class="rpt-input-table" id="rp-qf-input">
+      <thead><tr><th style="text-align:left;padding-left:8px">รายการ</th><th>ค่า</th><th>หน่วย</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="rpt-section-title" id="rp6-sum-title">สรุปปริมาณน้ำนองสูงสุดตามรอบปีการเกิดซ้ำ</div>
+    <table class="rpt-table" id="rp-qf-summary">
+      <thead><tr><th>รอบปี</th><th>อัตราส่วน QTr/QF2.33</th><th>ปริมาณน้ำนองสูงสุด (ม.³/วิ)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    </div>
+    <div class="page-spacer"></div>
+    <div class="report-footer">
+      <div>ฝ่ายปรับปรุงบำรุงรักษา</div>
+      <div>ส่วนบริหารจัดการน้ำและบำรุงรักษา สชป.8</div>
+    </div>
+  </div>
+  <!-- Page 7: Criteria (portrait) -->
+  <div class="report-page port" id="rp7">
+    <div class="page-body">
+<div class="doc-title">เกณฑ์การเลือกรอบปีน้ำหลากเพื่อออกแบบอาคารหัวงาน</div>
+    <div class="doc-sub" id="rp7-sub"></div>
+    <div class="rpt-section-title" style="text-align:center;border:none">ตารางแสดงการเลือกปริมาณน้ำหลากเพื่อออกแบบอาคารหัวงาน</div>
+    <table class="rpt-ref-table">
+      <thead><tr><th style="width:18%">รอบปีน้ำหลาก</th><th>ใช้สำหรับอาคาร</th></tr></thead>
+      <tbody>
+        <tr><td class="rp">10 ปี</td><td class="use">งานออกแบบ Coffer Dam เขื่อนขนาดกลาง</td></tr>
+        <tr><td class="rp">20 ปี</td><td class="use">ก. งานออกแบบ Coffer Dam เขื่อนขนาดใหญ่<br>ข. งานออกแบบท่อระบายน้ำลอดถนน</td></tr>
+        <tr><td class="rp">30 ปี</td><td class="use">งานออกแบบฝายกึ่งถาวร</td></tr>
+        <tr><td class="rp">50 ปี</td><td class="use">งานออกแบบอ่างเก็บน้ำขนาดเล็กและฝายถาวร</td></tr>
+        <tr><td class="rp">100 ปี</td><td class="use">ก. งานออกแบบประตูระบายน้ำ<br>ข. งานออกแบบ Service Spillway เขื่อนขนาดใหญ่และขนาดกลาง</td></tr>
+        <tr><td class="rp">500 ปี</td><td class="use">งานออกแบบ Emergency Spillway ของ ปตร.และเขื่อนขนาดกลาง</td></tr>
+        <tr><td class="rp">1,000 ปี</td><td class="use">งานออกแบบ Emergency Spillway ของเขื่อนขนาดใหญ่</td></tr>
+      </tbody>
+    </table>
+    <p style="text-align:center;margin-top:12px;font-size:0.9rem;color:#475569">
+      ที่มา : คู่มืองานเขื่อนดินขนาดเล็กและฝาย , ปราโมทย์ ไม้กลัด , 1981
+    </p>
+    </div>
+    <div class="page-spacer"></div>
+    <div class="report-footer">
+      <div>ฝ่ายปรับปรุงบำรุงรักษา</div>
+      <div>ส่วนบริหารจัดการน้ำและบำรุงรักษา สชป.8</div>
+    </div>
+  </div>
+  <!-- Page 8: Summary (landscape to match sample map page style, or keep as summary) -->
+  <div class="report-page land" id="rp8">
+    <div class="page-body">
+<div class="doc-title">สรุปรายงานการคำนวณความถี่น้ำหลาก</div>
+    <div class="doc-sub" id="rp8-sub"></div>
+    <div id="rp8-body" style="margin-top:10px;font-size:0.95rem;line-height:1.75"></div>
+    </div>
+    <div class="page-spacer"></div>
+    <div class="report-footer">
+      <div>ฝ่ายปรับปรุงบำรุงรักษา</div>
+      <div>ส่วนบริหารจัดการน้ำและบำรุงรักษา สชป.8</div>
+    </div>
+  </div>
+</div>
+
+
+<div class="footer-bar no-print">
+  ฝ่ายปรับปรุงบำรุงรักษา | ส่วนบริหารจัดการน้ำและบำรุงรักษา สชป.8<br>
+  ข้อมูลอ้างอิงจาก สนทช. (2563) และรายงานลุ่มน้ำหลักฯ (พ.ศ. 2544 / 2548)
+</div>
+
+</div><!-- container -->
+
+<script>
+/* ===================== DATA ===================== */
+const MONTHS = ["เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค.","ม.ค.","ก.พ.","มี.ค."];
+const RP_LABELS = ["2 ปี","5 ปี","10 ปี","20 ปี","25 ปี","50 ปี","100 ปี","200 ปี","500 ปี","1,000 ปี"];
+
+const STATIONS_T1 = [
+  {seq:1, name:"M.2A - มูลตอนบน", pct:[1.56,8.6,3.39,2.15,6.64,22.42,37.3,15.45,1.32,0.07,0.25,0.85]},
+  {seq:2, name:"M.5 - มูลส่วนที่ 2-2", pct:[0.15,0.62,2.55,6.34,10.67,22.79,34,17.25,4.58,0.66,0.24,0.15]},
+  {seq:3, name:"M.7 - มูลส่วนที่ 3", pct:[0.83,1.7,4.45,7.78,13.65,23.27,28.27,13.92,3.74,1,0.66,0.73]},
+  {seq:4, name:"M.9 -ห้วยสำราญ", pct:[0.2,0.42,1.76,4.89,10.01,30.37,40.28,10.7,1.05,0.17,0.08,0.07]},
+  {seq:5, name:"M.26 - ลำชี", pct:[0.15,0.81,3.14,7.28,13.25,31.91,31.97,9.97,1.17,0.16,0.1,0.09]},
+  {seq:6, name:"M.42 - ห้วยทับทัน", pct:[0.09,0.96,3.18,7.22,15.06,31.9,31.36,9.08,0.76,0.19,0.11,0.09]},
+  {seq:7, name:"M.50 - ลำแชะ", pct:[2.29,6.13,3.5,8.69,15.92,24.55,21.71,9.78,0.83,1.28,2.85,2.47]},
+  {seq:8, name:"M.66 - ห้วยขะยุง(ตอนต้นน้ำ)", pct:[0.68,2.34,5.46,8.08,17.99,30.92,23.51,8.12,1.7,0.47,0.32,0.41]},
+  {seq:9, name:"M.89 - ลำตะคอง (ตอนต้นน้ำ)", pct:[3.03,5.83,7.24,8.78,11.47,20.95,22.29,7.84,4.25,3.22,2.51,2.59]},
+  {seq:10, name:"M.91 - ห้วยสำราญ (ตอนต้นน้ำ)", pct:[1.16,2.24,4.65,5.97,15.36,30.28,28.61,7.3,2.01,1.01,0.51,0.9]},
+  {seq:11, name:"M.95 - ลำเสียวใหญ่-ลำพลับพลา-ลำพงชู", pct:[0.02,0.15,3.71,10.78,15.48,24.51,34.97,8.76,1.12,0.44,0.06,0]},
+  {seq:12, name:"M.98 - ห้วยทา", pct:[0.27,0.85,4.09,5.86,15.33,31.01,29.85,9.66,1.72,0.66,0.39,0.31]},
+  {seq:13, name:"M.104 - มูลส่วนที่ 2-1", pct:[0.12,2.13,2.85,1.55,1.46,14,38.58,32.22,5.73,0.89,0.24,0.23]},
+  {seq:14, name:"M.112 - ลำตะโคง", pct:[0.06,1.83,4.95,7.32,15.51,33,21.64,11.07,2.88,1.19,0.45,0.1]},
+  {seq:15, name:"M.119 - ลำพระเพลิง (ลำเชียงสา)", pct:[0.55,7.17,3.26,2.52,2.56,23.11,40.22,15.39,4.43,0.63,0.16,0]},
+  {seq:16, name:"M.137 - ห้วยสำราญ (ห้วยติ๊กชู)", pct:[0.13,0.84,5.07,7.41,13.96,29.05,32.28,9.16,1.26,0.52,0.2,0.12]},
+  {seq:17, name:"M.143 - ห้วยขะยุง (ห้วยสังกด)", pct:[0.93,2.78,6.11,8.58,20.84,28.98,20.91,6.09,1.88,1.25,0.79,0.86]},
+  {seq:18, name:"M.145 - ลำพระเพลิง (ตอนต้นน้ำ)", pct:[2.94,10.64,6.58,5.61,8.34,27.85,26.94,5.98,1.78,1.19,0.93,1.22]},
+  {seq:19, name:"M.164 - ลำตะคอง (ท้ายเขื่อน)", pct:[4.2,13.52,5.4,8.18,7.1,14.6,17.91,10.72,5.27,5.27,4.15,3.68]},
+  {seq:20, name:"M.173 - มูลตอนบน", pct:[2.25,8.37,2.77,1.89,7.78,25.85,33.33,13.89,1.18,0.36,0.67,1.66]},
+  {seq:21, name:"M.176 - ห้วยขะยุง", pct:[0.18,1.16,2.33,4.27,19.59,35.51,27.34,8.09,0.99,0.22,0.14,0.18]},
+  {seq:22, name:"M.180 - ลำพระเพลิง (ท้ายเขื่อน)", pct:[1.9,2.72,2.91,4.65,5.94,8.04,61.62,5.6,1.62,0.99,1.96,2.05]},
+  {seq:23, name:"M.185 - ลำปลายมาศ", pct:[0.169452,3.092151,4.990544,3.355185,5.292176,20.372382,45.533837,15.724053,1.153442,0.210322,0.072343,0.034112]},
+  {seq:24, name:"M.186 - ลำจักราช", pct:[0,0.93,1.12,1.67,1.48,29.74,31.59,33.47,0,0,0,0]},
+  {seq:25, name:"M.188 - ลำเชียงไกร-ลำสะแทด-ห้วยแอก", pct:[0,1.97,0.49,0,0,23.34,23.21,50.87,0.12,0,0,0]},
+];
+
+const STATIONS_T2 = [
+  {seq:1, river:"มูล", name:"หนองโสน", code:"M.49", ratios:[0.874,1.546,1.99,2.417,2.552,2.968,3.382,3.794,4.338,4.748], usage:"ใช้ในลุ่มน้ำมูลตอนบน / ลำแชะเหนือเขื่อนมูลบน-ลำแชะ"},
+  {seq:2, river:"มูล", name:"บ้านตะกุดขอน", code:"M2", ratios:[0.87,1.563,2.021,2.461,2.6,3.03,3.456,3.881,4.441,4.865], usage:"ใช้ในลำน้ำมูลตอนบนจากท้ายเขื่อนมูลบนถึง ขรน.ทุ่งสัมฤทธิ์"},
+  {seq:3, river:"มูล", name:"บ้านสตึก", code:"MN9", ratios:[0.872,1.557,2.01,2.445,2.583,3.008,3.43,3.85,4.405,4.824], usage:"ใช้ในลำน้ำมูลช่วงด้านท้าย ขรน.ทุ่งสัมฤทธิ์-ราศีไศล"},
+  {seq:4, river:"ลำตะคอง", name:"บ้านคลองไผ่", code:"M38C", ratios:[0.873,1.553,2.004,2.436,2.573,2.995,3.414,3.832,4.353,4.799], usage:"ใช้ในลุ่มน้ำลำตะคอง"},
+  {seq:5, river:"ลำพระเพลิง", name:"บ้านวังตะเคียนทอง", code:"M.145", ratios:[0.912,1.382,1.693,1.992,2.086,2.378,2.668,2.956,3.337,3.624], usage:"ใช้ในลุ่มน้ำลำพระเพลิง"},
+  {seq:6, river:"ลำปลายมาศ", name:"ลำปลายมาศ", code:"M.185", ratios:[0.915,1.368,1.667,1.954,2.045,2.326,2.604,2.882,3.248,3.525], usage:"ใช้ในลุ่มน้ำลำปลายมาศ"},
+  {seq:7, river:"ลำจักราช", name:"จักราช", code:"M105", ratios:[0.838,1.705,2.278,2.829,3.003,3.541,4.075,4.607,5.309,5.839], usage:"ใช้ในลุ่มน้ำลำจักราช"},
+  {seq:8, river:"ลำพังชู", name:"บ้านเม็กดำ", code:"M107", ratios:[0.909,1.396,1.718,2.027,2.125,2.427,2.726,3.025,3.419,3.717], usage:"ใช้ในลุ่มน้ำลำพังชู / ลำพลับพลา / ห้วยเสียว"},
+  {seq:9, river:"ลำชีน้อย", name:"บ้านลำชี", code:"M26", ratios:[0.881,1.519,1.941,2.347,2.475,2.871,3.264,3.656,4.173,4.563], usage:"ใช้ในลุ่มน้ำลำชีน้อย"},
+  {seq:10, river:"ห้วยทับทัน", name:"บ้านห้วยทับทัน", code:"M42", ratios:[0.899,1.439,1.796,2.139,2.247,2.582,2.915,3.246,3.683,4.013], usage:"ใช้ในลุ่มน้ำห้วยทับทัน"},
+  {seq:11, river:"ห้วยสำราญ", name:"เมืองศรีสะเกษ", code:"M9", ratios:[0.86,1.45,1.84,2.22,2.34,2.7,3.07,3.43,3.91,4.27], usage:"ใช้ในลุ่มน้ำห้วยสำราญ"},
+  {seq:12, river:"ห้วยขะยุง", name:"บ้านน้ำอ้อม", code:"M66", ratios:[0.9,1.38,1.7,2.01,2.11,2.41,2.71,3.01,3.4,3.69], usage:"ใช้ในลุ่มน้ำลำห้วยขะยุง"},
+  {seq:13, river:"ลำเชียงไกร", name:"บ้านห้วย", code:"M87", ratios:[0.895,1.455,1.825,2.18,2.293,2.64,2.985,3.328,3.781,4.123], usage:"ใช้ในลุ่มน้ำลำเชียงไกร / ลำสะแทด / ห้วยแอก"},
+];
+
+const EQ_QM = [
+  {seq:1, name:"ลำน้ำมูลสายหลัก", a:0.0003, b:1.5632, r2:0.9825, label:"1 - ลำน้ำมูลสายหลัก"},
+  {seq:2, name:"ลำน้ำสาขาแม่น้ำมูล", a:2.365, b:0.6688, r2:0.7472, label:"2 - ลำน้ำสาขาแม่น้ำมูล"},
+  {seq:3, name:"บริเวณลุ่มน้ำมูล ส่วนที่ 1", a:3.991, b:0.5396, r2:0.9039, label:"3 - ลุ่มน้ำมูล ส่วนที่ 1"},
+  {seq:4, name:"บริเวณลุ่มน้ำมูล ส่วนที่ 2", a:0.3668, b:0.9406, r2:0.9404, label:"4 - ลุ่มน้ำมูล ส่วนที่ 2"},
+  {seq:5, name:"บริเวณลุ่มน้ำมูล ส่วนที่ 3", a:1.1172, b:0.8615, r2:0.8838, label:"5 - ลุ่มน้ำมูล ส่วนที่ 3"},
+];
+
+const EQ_QF = [
+  {seq:1, name:"สถานีที่ตั้งอยู่ในลำน้ำมูลสายหลัก", a:0.00004, b:1.569, r2:0.9195, label:"1 - ลำน้ำมูลสายหลัก"},
+  {seq:2, name:"สถานีที่ตั้งอยู่ในลำน้ำมูลสายส่วนที่ 1", a:5.7883, b:0.45, r2:0.8919, label:"2 - ลุ่มน้ำมูล ส่วนที่ 1"},
+  {seq:3, name:"สถานีที่ตั้งอยู่ในลำน้ำมูลสายส่วนที่ 2", a:0.2812, b:0.8852, r2:0.9414, label:"3 - ลุ่มน้ำมูล ส่วนที่ 2"},
+  {seq:4, name:"สถานีที่ตั้งอยู่ในลำน้ำมูลสายส่วนที่ 3", a:3.7117, b:0.5678, r2:0.848, label:"4 - ลุ่มน้ำมูล ส่วนที่ 3"},
+];
+
+const BASIN = "ลุ่มน้ำมูลส่วนที่ 1";
+
+/* ===================== STATE ===================== */
+let chartQM = null, chartQF = null;
+let state = {};
+
+/* ===================== INIT ===================== */
+function init() {
+  // Populate dropdowns
+  const selEqQM = document.getElementById("eqQM");
+  EQ_QM.forEach(e => {
+    const o = document.createElement("option");
+    o.value = e.seq; o.textContent = e.label;
+    selEqQM.appendChild(o);
+  });
+  selEqQM.value = 3;
+
+  const selStaQM = document.getElementById("staQM");
+  STATIONS_T1.forEach(s => {
+    const o = document.createElement("option");
+    o.value = s.seq; o.textContent = s.seq + " - " + s.name;
+    selStaQM.appendChild(o);
+  });
+  selStaQM.value = 25;
+
+  const selEqQF = document.getElementById("eqQF");
+  EQ_QF.forEach(e => {
+    const o = document.createElement("option");
+    o.value = e.seq; o.textContent = e.label;
+    selEqQF.appendChild(o);
+  });
+  selEqQF.value = 2;
+
+  const selStaQF = document.getElementById("staQF");
+  STATIONS_T2.forEach(s => {
+    const o = document.createElement("option");
+    o.value = s.seq; o.textContent = s.seq + " - " + s.code + " - " + s.name;
+    selStaQF.appendChild(o);
+  });
+  selStaQF.value = 13;
+
+  buildRefTables();
+  recalc();
+}
+
+function resetDefaults() {
+  document.getElementById("areaA").value = 105;
+  document.getElementById("eqQM").value = 3;
+  document.getElementById("staQM").value = 25;
+  document.getElementById("eqQF").value = 2;
+  document.getElementById("staQF").value = 13;
+  document.getElementById("projectName").value =
+    "โครงการประตูระบายน้ำบ้านสนวน ตำบลหนองไข่น้ำ อำเภอเมืองนครราชสีมา จังหวัดนครราชสีมา";
+  recalc();
+}
+
+/* ===================== CALCULATE ===================== */
+function recalc() {
+  const A = parseFloat(document.getElementById("areaA").value) || 0;
+  document.getElementById("areaAQF").value = A.toFixed(2);
+
+  const eqQM = EQ_QM.find(e => e.seq == document.getElementById("eqQM").value) || EQ_QM[2];
+  const staQM = STATIONS_T1.find(s => s.seq == document.getElementById("staQM").value) || STATIONS_T1[24];
+  const eqQF = EQ_QF.find(e => e.seq == document.getElementById("eqQF").value) || EQ_QF[1];
+  const staQF = STATIONS_T2.find(s => s.seq == document.getElementById("staQF").value) || STATIONS_T2[12];
+  const project = document.getElementById("projectName").value;
+
+  const QM = eqQM.a * Math.pow(A, eqQM.b);
+  const QF233 = eqQF.a * Math.pow(A, eqQF.b);
+  const monthlyVol = staQM.pct.map(p => QM * p / 100);
+  const qtr = staQF.ratios.map(r => QF233 * r);
+
+  state = { A, eqQM, staQM, eqQF, staQF, project, QM, QF233, monthlyVol, qtr };
+
+  // Display
+  document.getElementById("eqQMDisplay").innerHTML =
+    `สมการ: QM = ${eqQM.a} × A<sup>${eqQM.b}</sup> (R² = ${eqQM.r2})`;
+  document.getElementById("qmValue").textContent = fmt(QM, 3);
+
+  document.getElementById("eqQFDisplay").innerHTML =
+    `สมการ: QF2.33 = ${eqQF.a} × A<sup>${eqQF.b}</sup> (R² = ${eqQF.r2})`;
+  document.getElementById("qf233Value").textContent = fmt(QF233, 3);
+
+  // Quick summary
+  const qr = document.getElementById("quickRatios");
+  const qq = document.getElementById("quickQTr");
+  qr.innerHTML = "<td><strong>อัตราส่วน</strong></td>" +
+    staQF.ratios.map(r => `<td>${fmt(r,3)}</td>`).join("");
+  qq.innerHTML = "<td><strong>QTr (ม.³/วิ)</strong></td>" +
+    qtr.map(v => `<td>${fmt(v,2)}</td>`).join("");
+
+  // QM detail table
+  const rowPct = document.getElementById("rowPct");
+  const rowVol = document.getElementById("rowVol");
+  rowPct.innerHTML = `<td class="left"><strong>% การกระจาย</strong></td><td>%</td>` +
+    staQM.pct.map(p => `<td>${fmt(p,2)}</td>`).join("") +
+    `<td><strong>${fmt(staQM.pct.reduce((a,b)=>a+b,0),2)}</strong></td>`;
+  rowVol.innerHTML = `<td class="left"><strong>ปริมาณ</strong></td><td>ล้าน ม.³</td>` +
+    monthlyVol.map(v => `<td>${fmt(v,3)}</td>`).join("") +
+    `<td><strong>${fmt(QM,3)}</strong></td>`;
+
+  document.getElementById("qmProjectLine").textContent =
+    `${BASIN} | สมการ QM = ${eqQM.a} × A^${eqQM.b} | สถานีลำดับที่ ${staQM.seq}: ${staQM.name}`;
+
+  // QF detail
+  const rowRatio = document.getElementById("rowRatio");
+  const rowQTr = document.getElementById("rowQTr");
+  rowRatio.innerHTML = `<td class="left"><strong>อัตราส่วน QTr/QF2.33</strong></td><td>เท่า</td>` +
+    staQF.ratios.map(r => `<td>${fmt(r,3)}</td>`).join("");
+  rowQTr.innerHTML = `<td class="left"><strong>ปริมาณน้ำนองสูงสุด</strong></td><td>ม.³/วิ</td>` +
+    qtr.map(v => `<td>${fmt(v,2)}</td>`).join("");
+
+  document.getElementById("qfProjectLine").textContent =
+    `${BASIN} | สมการ QF2.33 = ${eqQF.a} × A^${eqQF.b} | สถานีลำดับที่ ${staQF.seq}: ${staQF.code} – ${staQF.name}`;
+  document.getElementById("qfUsageNote").textContent =
+    `ตำแหน่งหัวงาน: ${staQF.usage}`;
+
+  // Highlight selected rows in ref tables
+  highlightRef();
+
+  // Charts
+  updateCharts();
+}
+
+function fmt(v, d) {
+  if (v == null || isNaN(v)) return "—";
+  return v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
+/* ===================== CHARTS ===================== */
+function updateCharts() {
+  const { staQM, monthlyVol, QM, staQF, qtr, QF233, A } = state;
+
+  // QM Chart
+  const ctx1 = document.getElementById("chartQM").getContext("2d");
+  if (chartQM) chartQM.destroy();
+  chartQM = new Chart(ctx1, {
+    type: "bar",
+    data: {
+      labels: MONTHS,
+      datasets: [
+        {
+          label: "ปริมาณ (ล้าน ม.³)",
+          data: monthlyVol,
+          backgroundColor: "rgba(31,78,121,0.75)",
+          borderColor: "#1F4E79",
+          borderWidth: 1,
+          yAxisID: "y",
+        },
+        {
+          label: "% การกระจาย",
+          data: staQM.pct,
+          type: "line",
+          borderColor: "#C65911",
+          backgroundColor: "rgba(198,89,17,0.15)",
+          borderWidth: 2,
+          pointRadius: 4,
+          yAxisID: "y1",
+          tension: 0.3,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: `การกระจายน้ำท่ารายเดือน — ${staQM.name} | QM = ${fmt(QM,3)} ล้าน ม.³/ปี | A = ${fmt(A,1)} ตร.กม.`, font: { size: 13, family: "Sarabun" } },
+        legend: { labels: { font: { family: "Sarabun" } } }
+      },
+      scales: {
+        y: { type: "linear", position: "left", title: { display: true, text: "ล้าน ม.³", font: { family: "Sarabun" } }, beginAtZero: true },
+        y1: { type: "linear", position: "right", title: { display: true, text: "%", font: { family: "Sarabun" } }, beginAtZero: true, grid: { drawOnChartArea: false } },
+        x: { ticks: { font: { family: "Sarabun" } } }
+      }
+    }
+  });
+
+  // QF Chart
+  const ctx2 = document.getElementById("chartQF").getContext("2d");
+  if (chartQF) chartQF.destroy();
+  chartQF = new Chart(ctx2, {
+    type: "bar",
+    data: {
+      labels: RP_LABELS,
+      datasets: [{
+        label: "QTr (ม.³/วิ)",
+        data: qtr,
+        backgroundColor: qtr.map((_,i) => i === 6 ? "rgba(198,89,17,0.85)" : "rgba(31,78,121,0.75)"),
+        borderColor: "#1F4E79",
+        borderWidth: 1,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: `ปริมาณน้ำนองสูงสุดตามรอบปี — ${staQF.code} ${staQF.name} | QF2.33 = ${fmt(QF233,2)} ม.³/วิ`, font: { size: 13, family: "Sarabun" } },
+        legend: { display: false }
+      },
+      scales: {
+        y: { beginAtZero: true, title: { display: true, text: "ม.³/วินาที", font: { family: "Sarabun" } } },
+        x: { ticks: { font: { family: "Sarabun", size: 11 } } }
+      }
+    }
+  });
+}
+
+/* ===================== REF TABLES ===================== */
+function buildRefTables() {
+  // Table 1
+  const tb1 = document.querySelector("#table1 tbody");
+  tb1.innerHTML = "";
+  STATIONS_T1.forEach(s => {
+    const tr = document.createElement("tr");
+    tr.dataset.seq = s.seq;
+    tr.innerHTML = `<td>${s.seq}</td><td class="left">${s.name}</td>` +
+      s.pct.map(p => `<td>${fmt(p,2)}</td>`).join("") +
+      `<td>${fmt(s.pct.reduce((a,b)=>a+b,0),1)}</td>`;
+    tb1.appendChild(tr);
+  });
+  // Average
+  const avg = MONTHS.map((_,i) => STATIONS_T1.reduce((s,st)=>s+st.pct[i],0)/STATIONS_T1.length);
+  const trAvg = document.createElement("tr");
+  trAvg.className = "avg";
+  trAvg.innerHTML = `<td colspan="2"><strong>ค่าเฉลี่ยทั้ง 25 สถานี</strong></td>` +
+    avg.map(p => `<td>${fmt(p,2)}</td>`).join("") + `<td>100</td>`;
+  tb1.appendChild(trAvg);
+
+  // Table 2
+  const tb2 = document.querySelector("#table2 tbody");
+  tb2.innerHTML = "";
+  STATIONS_T2.forEach(s => {
+    const tr = document.createElement("tr");
+    tr.dataset.seq = s.seq;
+    tr.innerHTML = `<td>${s.seq}</td><td>${s.river}</td><td class="left">${s.name}</td><td>${s.code}</td>` +
+      s.ratios.map(r => `<td>${fmt(r,3)}</td>`).join("") +
+      `<td class="left small" style="font-size:0.75rem">${s.usage}</td>`;
+    tb2.appendChild(tr);
+  });
+
+  // Table 3
+  const tb3 = document.querySelector("#table3 tbody");
+  tb3.innerHTML = "";
+  EQ_QM.forEach(e => {
+    const tr = document.createElement("tr");
+    tr.dataset.seq = e.seq;
+    tr.innerHTML = `<td>${e.seq}</td><td class="left">${e.name}</td><td>${e.a}</td><td>${e.b}</td><td>${e.r2}</td>`;
+    tb3.appendChild(tr);
+  });
+
+  // Table 4
+  const tb4 = document.querySelector("#table4 tbody");
+  tb4.innerHTML = "";
+  EQ_QF.forEach(e => {
+    const tr = document.createElement("tr");
+    tr.dataset.seq = e.seq;
+    tr.innerHTML = `<td>${e.seq}</td><td class="left">${e.name}</td><td>${e.a}</td><td>${e.b}</td><td>${e.r2}</td>`;
+    tb4.appendChild(tr);
+  });
+}
+
+function highlightRef() {
+  document.querySelectorAll("#table1 tbody tr, #table2 tbody tr, #table3 tbody tr, #table4 tbody tr")
+    .forEach(tr => tr.classList.remove("hl"));
+  const s1 = document.querySelector(`#table1 tbody tr[data-seq="${state.staQM?.seq}"]`);
+  if (s1) s1.classList.add("hl");
+  const s2 = document.querySelector(`#table2 tbody tr[data-seq="${state.staQF?.seq}"]`);
+  if (s2) s2.classList.add("hl");
+  const e3 = document.querySelector(`#table3 tbody tr[data-seq="${state.eqQM?.seq}"]`);
+  if (e3) e3.classList.add("hl");
+  const e4 = document.querySelector(`#table4 tbody tr[data-seq="${state.eqQF?.seq}"]`);
+  if (e4) e4.classList.add("hl");
+}
+
+/* ===================== TABS ===================== */
+function switchTab(btn) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById(btn.dataset.tab).classList.add("active");
+  // hide report if switching back
+  document.getElementById("reportSection").style.display = "none";
+}
+
+/* ===================== REPORT ===================== */
+function showReport() {
+  buildReport();
+  document.getElementById("reportSection").style.display = "block";
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.getElementById("reportSection").scrollIntoView({ behavior: "smooth" });
+}
+
+function printReport() {
+  buildReport();
+  document.getElementById("reportSection").style.display = "block";
+  // Wait for print chart to render
+  setTimeout(() => window.print(), 400);
+}
+
+function buildReport() {
+  const { A, eqQM, staQM, eqQF, staQF, project, QM, QF233, monthlyVol, qtr } = state;
+  const basinLabel = eqQM.label || BASIN;
+
+  // Page 1 — match sample subtitle format
+  document.getElementById("rp1-sub").textContent =
+    `${basinLabel} | สถานี QM: ลำดับที่ ${staQM.seq} (${staQM.name}) | อ้างอิง สนทช. (2563) และรายงานลุ่มน้ำหลักฯ (พ.ศ. 2544)`;
+
+  const rpT1 = document.getElementById("rp-t1");
+  rpT1.querySelector("thead").innerHTML = `<tr>
+    <th style="width:4%">ลำดับ</th>
+    <th style="width:18%">รหัสและชื่อสถานี (${basinLabel})</th>
+    ${MONTHS.map(m=>`<th>${m}</th>`).join("")}
+    <th style="width:5%">รวม</th></tr>`;
+  let t1body = "";
+  STATIONS_T1.forEach(s => {
+    const hl = s.seq === staQM.seq ? ' class="hl"' : "";
+    const total = s.pct.reduce((a,b)=>a+b,0);
+    t1body += `<tr${hl}><td>${s.seq}</td><td class="left">${s.name}</td>` +
+      s.pct.map(p=>`<td>${fmt(p,2)}</td>`).join("") +
+      `<td>${fmt(total,1)}</td></tr>`;
+  });
+  const avg = MONTHS.map((_,i) => STATIONS_T1.reduce((s,st)=>s+st.pct[i],0)/STATIONS_T1.length);
+  t1body += `<tr class="avg"><td colspan="2"><strong>ค่าเฉลี่ยทั้ง 25 สถานี (%)</strong></td>` +
+    avg.map(p=>`<td>${fmt(p,2)}</td>`).join("") + `<td>100.0</td></tr>`;
+  rpT1.querySelector("tbody").innerHTML = t1body;
+
+  // Page 2
+  document.getElementById("rp2-sub").textContent =
+    `${basinLabel} | สถานี QF: ลำดับที่ ${staQF.seq} (${staQF.code} – ${staQF.name}) | อัตราส่วน QTr / QF2.33 ตามรอบปีการเกิดซ้ำ`;
+  const rpT2 = document.getElementById("rp-t2");
+  rpT2.querySelector("thead").innerHTML = `<tr>
+    <th rowspan="2" style="width:3.5%">ลำดับ</th>
+    <th rowspan="2" style="width:7%">ลำน้ำ</th>
+    <th rowspan="2" style="width:10%">ชื่อสถานี</th>
+    <th rowspan="2" style="width:5%">รหัส</th>
+    <th colspan="10">อัตราส่วน QTr / QF2.33 ตามรอบปีการเกิดซ้ำ (${basinLabel} – ลำดับ ${staQF.seq})</th>
+    <th rowspan="2" style="width:16%">ตำแหน่งหัวงานที่นำไปใช้</th>
+  </tr>
+  <tr>${RP_LABELS.map(l=>`<th>${l}</th>`).join("")}</tr>`;
+  let t2body = "";
+  STATIONS_T2.forEach(s => {
+    const hl = s.seq === staQF.seq ? ' class="hl"' : "";
+    t2body += `<tr${hl}><td>${s.seq}</td><td>${s.river}</td><td class="left">${s.name}</td><td>${s.code}</td>` +
+      s.ratios.map(r=>`<td>${fmt(r,3)}</td>`).join("") +
+      `<td class="left small">${s.usage}</td></tr>`;
+  });
+  rpT2.querySelector("tbody").innerHTML = t2body;
+
+  // Page 3 — full equation tables like sample
+  document.getElementById("rp3-sub").textContent =
+    `${basinLabel} | ${project} | ลำดับ QM: ${staQM.seq} (${staQM.name}) | ลำดับ QF: ${staQF.seq} (${staQF.code} – ${staQF.name})`;
+
+  const notesQM = {
+    1: "รายงานหลักฯ พ.ศ.2548 (แม่น้ำมูล แม่น้ำชี และลำสาขาหลัก)",
+    2: "รายงานหลักฯ พ.ศ.2548 (แม่น้ำมูล แม่น้ำชี และลำสาขาหลัก)",
+    3: "สนทช. 2563 / รายงานหลักฯ พ.ศ.2548",
+    4: "รายงานหลักฯ พ.ศ.2548",
+    5: "รายงานหลักฯ พ.ศ.2548",
+  };
+  const notesQF = {
+    1: "รายงานหลักฯ พ.ศ.2548",
+    2: "รายงานหลักฯ พ.ศ.2548 / กลุ่มสาขาลุ่มน้ำมูลส่วนที่ 1",
+    3: "รายงานหลักฯ พ.ศ.2548",
+    4: "รายงานหลักฯ พ.ศ.2548",
+  };
+
+  const rpT3 = document.getElementById("rp-t3");
+  rpT3.querySelector("thead").innerHTML = `<tr>
+    <th style="width:6%">ลำดับที่</th>
+    <th style="width:22%">กลุ่มลุ่มน้ำ / บริเวณ</th>
+    <th style="width:10%">สัมประสิทธิ์ a</th>
+    <th style="width:10%">เลขชี้กำลัง b</th>
+    <th style="width:22%">สมการ QM = a × A^b</th>
+    <th style="width:8%">R²</th>
+    <th style="width:22%">หมายเหตุ / ที่มา</th>
+  </tr>`;
+  rpT3.querySelector("tbody").innerHTML = EQ_QM.map(e => {
+    const hl = e.seq === eqQM.seq ? ' class="hl"' : "";
+    return `<tr${hl}>
+      <td>${e.seq}</td>
+      <td class="left">${e.name}</td>
+      <td>${e.a}</td>
+      <td>${e.b}</td>
+      <td>QM = ${e.a} × A^${e.b}</td>
+      <td>${e.r2}</td>
+      <td class="left small">${notesQM[e.seq]||""}</td>
+    </tr>`;
+  }).join("");
+
+  const rpT4 = document.getElementById("rp-t4");
+  rpT4.querySelector("thead").innerHTML = `<tr>
+    <th style="width:6%">ลำดับที่</th>
+    <th style="width:22%">กลุ่มลุ่มน้ำ / บริเวณ</th>
+    <th style="width:10%">สัมประสิทธิ์ a</th>
+    <th style="width:10%">เลขชี้กำลัง b</th>
+    <th style="width:22%">สมการ QF2.33 = a × A^b</th>
+    <th style="width:8%">R²</th>
+    <th style="width:22%">หมายเหตุ / ที่มา</th>
+  </tr>`;
+  rpT4.querySelector("tbody").innerHTML = EQ_QF.map(e => {
+    const hl = e.seq === eqQF.seq ? ' class="hl"' : "";
+    return `<tr${hl}>
+      <td>${e.seq}</td>
+      <td class="left">${e.name}</td>
+      <td>${e.a}</td>
+      <td>${e.b}</td>
+      <td>QF2.33 = ${e.a} × A^${e.b}</td>
+      <td>${e.r2}</td>
+      <td class="left small">${notesQF[e.seq]||""}</td>
+    </tr>`;
+  }).join("");
+
+  // Page 4 — match sample titles with station name
+  document.getElementById("rp4-sub").textContent =
+    `${basinLabel} | สมการ QM = ${eqQM.a.toFixed(4)} × A^${eqQM.b.toFixed(4)} | สถานีลำดับที่ ${staQM.seq}: ${staQM.name}`;
+  const tIn = document.getElementById("rp4-input-title");
+  if (tIn) tIn.textContent = `ข้อมูลนำเข้า (ลำดับที่ ${staQM.seq}: ${staQM.name})`;
+  const tMo = document.getElementById("rp4-month-title");
+  if (tMo) tMo.textContent = `เปอร์เซ็นต์การกระจายและปริมาณน้ำท่ารายเดือน (ลำดับที่ ${staQM.seq}: ${staQM.name})`;
+
+  document.querySelector("#rp-qm-input tbody").innerHTML = `
+    <tr><td>พื้นที่รับน้ำ (A)</td><td>${fmt(A,2)}</td><td>ตร.กม.</td></tr>
+    <tr><td>สัมประสิทธิ์ a</td><td>${eqQM.a.toFixed(4)}</td><td></td></tr>
+    <tr><td>เลขชี้กำลัง b</td><td>${eqQM.b.toFixed(4)}</td><td></td></tr>
+    <tr><td>ปริมาณน้ำท่ารายปีเฉลี่ย QM = a × A<sup>b</sup></td><td><strong>${fmt(QM,3)}</strong></td><td>ล้าน ม.³/ปี</td></tr>
+    <tr><td>สถานีอ้างอิงการกระจายรายเดือน (ลำดับ ${staQM.seq})</td><td colspan="2" style="text-align:left;padding-left:8px">${staQM.name}</td></tr>`;
+
+  const rpQmM = document.getElementById("rp-qm-monthly");
+  rpQmM.querySelector("thead").innerHTML = `<tr>
+    <th style="width:14%">รายการ</th>
+    ${MONTHS.map(m=>`<th>${m}</th>`).join("")}
+    <th>รวม</th></tr>`;
+  const pctSum = staQM.pct.reduce((a,b)=>a+b,0);
+  rpQmM.querySelector("tbody").innerHTML = `
+    <tr>
+      <td class="left"><strong>% การกระจาย</strong></td>
+      ${staQM.pct.map(p=>`<td>${fmt(p,3)}</td>`).join("")}
+      <td><strong>${fmt(pctSum,2)}</strong></td>
+    </tr>
+    <tr>
+      <td class="left"><strong>ปริมาณ (ล้าน ม.³)</strong></td>
+      ${monthlyVol.map(v=>`<td>${fmt(v,3)}</td>`).join("")}
+      <td><strong>${fmt(QM,3)}</strong></td>
+    </tr>`;
+
+  // Page 5 — chart (blue bars like sample)
+  document.getElementById("rp5-sub").textContent =
+    `${basinLabel} | สถานีลำดับที่ ${staQM.seq}: ${staQM.name} | QM = ${fmt(QM,3)} ล้าน ม.³/ปี | A = ${fmt(A,2)} ตร.กม.`;
+  renderPrintChart(monthlyVol);
+
+  // Page 6
+  document.getElementById("rp6-sub").textContent =
+    `${basinLabel} | สมการ QF2.33 = ${eqQF.a.toFixed(4)} × A^${eqQF.b.toFixed(2)} | สถานีลำดับที่ ${staQF.seq}: ${staQF.code} – ${staQF.name}`;
+  const t6i = document.getElementById("rp6-input-title");
+  if (t6i) t6i.textContent = `ข้อมูลนำเข้า (ลำดับที่ ${staQF.seq}: ${staQF.code} – ${staQF.name})`;
+  const t6s = document.getElementById("rp6-sum-title");
+  if (t6s) t6s.textContent = `สรุปปริมาณน้ำนองสูงสุดตามรอบปีการเกิดซ้ำ (ลำดับที่ ${staQF.seq}: ${staQF.code} – ${staQF.name})`;
+
+  document.querySelector("#rp-qf-input tbody").innerHTML = `
+    <tr><td>พื้นที่รับน้ำ (A) – เชื่อมจากแทป QM</td><td>${fmt(A,2)}</td><td>ตร.กม.</td></tr>
+    <tr><td>สัมประสิทธิ์ a</td><td>${eqQF.a.toFixed(4)}</td><td></td></tr>
+    <tr><td>เลขชี้กำลัง b</td><td>${eqQF.b.toFixed(2)}</td><td></td></tr>
+    <tr><td>QF2.33 = a × A<sup>b</sup></td><td><strong>${fmt(QF233,3)}</strong></td><td>ม.³/วินาที</td></tr>
+    <tr><td>สถานีอ้างอิงอัตราส่วน (ลำดับ ${staQF.seq})</td><td colspan="2" style="text-align:left;padding-left:8px">${staQF.code} – ${staQF.name} (${staQF.river})</td></tr>
+    <tr><td>ตำแหน่งหัวงานที่นำไปใช้</td><td colspan="2" style="text-align:left;padding-left:8px">${staQF.usage}</td></tr>`;
+
+  document.querySelector("#rp-qf-summary tbody").innerHTML = RP_LABELS.map((l,i) =>
+    `<tr><td>${l}</td><td>${fmt(staQF.ratios[i],3)}</td><td><strong>${fmt(qtr[i],2)}</strong></td></tr>`
+  ).join("");
+
+  // Page 7
+  document.getElementById("rp7-sub").textContent =
+    `${basinLabel} | อ้างอิงสถานี: ${staQF.code} – ${staQF.name} (${staQF.river})`;
+
+  // Page 8 summary
+  document.getElementById("rp8-sub").textContent = `${basinLabel} | ${project}`;
+  document.getElementById("rp8-body").innerHTML = `
+    <p><strong>1. ข้อมูลนำเข้า</strong></p>
+    <ul style="margin:4px 0 12px 22px">
+      <li>พื้นที่รับน้ำ (A) = <strong>${fmt(A,2)}</strong> ตร.กม.</li>
+      <li>สมการ QM: ${eqQM.label} → QM = ${eqQM.a} × A<sup>${eqQM.b}</sup> = <strong>${fmt(QM,3)}</strong> ล้าน ม.³/ปี</li>
+      <li>สถานีกระจายน้ำรายเดือน: ลำดับ ${staQM.seq} — ${staQM.name}</li>
+      <li>สมการ QF2.33: ${eqQF.label} → QF2.33 = ${eqQF.a} × A<sup>${eqQF.b}</sup> = <strong>${fmt(QF233,3)}</strong> ม.³/วินาที</li>
+      <li>สถานีอัตราส่วนน้ำหลาก: ลำดับ ${staQF.seq} — ${staQF.code} ${staQF.name}</li>
+    </ul>
+    <p><strong>2. ปริมาณน้ำนองสูงสุดที่สำคัญ</strong></p>
+    <ul style="margin:4px 0 12px 22px">
+      <li>Q<sub>10</sub> (10 ปี) = <strong>${fmt(qtr[2],2)}</strong> ม.³/วิ</li>
+      <li>Q<sub>50</sub> (50 ปี) = <strong>${fmt(qtr[5],2)}</strong> ม.³/วิ</li>
+      <li>Q<sub>100</sub> (100 ปี) = <strong>${fmt(qtr[6],2)}</strong> ม.³/วิ — ใช้สำหรับออกแบบประตูระบายน้ำ</li>
+      <li>Q<sub>500</sub> (500 ปี) = <strong>${fmt(qtr[8],2)}</strong> ม.³/วิ</li>
+      <li>Q<sub>1000</sub> (1,000 ปี) = <strong>${fmt(qtr[9],2)}</strong> ม.³/วิ</li>
+    </ul>
+    <p><strong>3. หมายเหตุ</strong></p>
+    <ul style="margin:4px 0 12px 22px">
+      <li>ตำแหน่งหัวงาน: ${staQF.usage}</li>
+      <li>ข้อมูลอ้างอิงจาก สนทช. (2563) และรายงานลุ่มน้ำหลักฯ (พ.ศ. 2544 / 2548)</li>
+      <li>เกณฑ์ออกแบบอ้างอิง: คู่มืองานเขื่อนดินขนาดเล็กและฝาย, ปราโมทย์ ไม้กลัด, 1981</li>
+    </ul>`;
+}
+
+/** Render a clean blue-bar chart for PDF page 5 (matches sample style) */
+function renderPrintChart(monthlyVol) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1400;
+  canvas.height = 700;
+  const data = monthlyVol.map(v => Math.round(v * 1000) / 1000);
+  const tmpChart = new Chart(canvas.getContext("2d"), {
+    type: "bar",
+    data: {
+      labels: MONTHS,
+      datasets: [{
+        label: "ปริมาณ (ล้าน ม.³)",
+        data,
+        backgroundColor: "#2E75B6",
+        borderColor: "#1F4E79",
+        borderWidth: 1,
+        borderRadius: 2,
+      }]
+    },
+    options: {
+      responsive: false,
+      animation: false,
+      plugins: {
+        legend: { display: false },
+        title: { display: false },
+        tooltip: { enabled: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: {
+            display: true,
+            text: "ปริมาณ (ล้าน ม.³)",
+            font: { family: "Sarabun", size: 16, weight: "600" },
+            color: "#1e293b"
+          },
+          ticks: { font: { family: "Sarabun", size: 14 }, color: "#334155" },
+          grid: { color: "#e2e8f0" }
+        },
+        x: {
+          title: {
+            display: true,
+            text: "เดือน",
+            font: { family: "Sarabun", size: 16, weight: "600" },
+            color: "#1e293b"
+          },
+          ticks: { font: { family: "Sarabun", size: 14 }, color: "#334155" },
+          grid: { display: false }
+        }
+      },
+      layout: { padding: { top: 28, right: 16, bottom: 8, left: 8 } }
+    },
+    plugins: [{
+      id: "barLabels",
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        ctx.save();
+        ctx.font = "600 13px Sarabun, sans-serif";
+        ctx.fillStyle = "#1e293b";
+        ctx.textAlign = "center";
+        meta.data.forEach((bar, i) => {
+          const val = data[i];
+          if (val > 0.001) {
+            ctx.fillText(val.toFixed(2), bar.x, bar.y - 6);
+          }
+        });
+        ctx.restore();
+      }
+    }]
+  });
+  setTimeout(() => {
+    const img = document.getElementById("rp-chart-qm");
+    if (img) img.src = canvas.toDataURL("image/png");
+    tmpChart.destroy();
+  }, 80);
+}
+
+/* ===================== START ===================== */
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
