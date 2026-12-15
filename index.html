@@ -59,6 +59,42 @@ body {
 .btn-accent:hover { background: #a34a0e; }
 .btn-outline { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.6); }
 .btn-outline:hover { background: rgba(255,255,255,.15); }
+/* ปุ่มเปิด/ปิด ท้ายกระดาษ */
+.btn-footer-toggle {
+  background: rgba(255,255,255,.12);
+  color: rgba(255,255,255,.75);
+  border: 1.5px solid rgba(255,255,255,.35);
+  border-radius: 20px;
+  padding: 7px 14px 7px 12px;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+.btn-footer-toggle .check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.btn-footer-toggle.active {
+  background: #14b8a6;
+  color: #fff;
+  border-color: #0d9488;
+  box-shadow: 0 1px 4px rgba(13,148,136,.35);
+}
+.btn-footer-toggle.active .check {
+  background: rgba(255,255,255,.95);
+  color: #0d9488;
+}
+.btn-footer-toggle:hover { filter: brightness(1.08); }
+body.hide-footer .report-footer,
+body.hide-footer .footer-bar {
+  display: none !important;
+}
 .container { max-width: 1280px; margin: 0 auto; padding: 20px 16px 60px; }
 .card {
   background: var(--card);
@@ -385,6 +421,11 @@ td.left { text-align: left; padding-left: 8px; }
   }
   .report-footer div { line-height: 1.3 !important; margin: 0 !important; }
 
+  /* ซ่อนท้ายกระดาษเมื่อปิด */
+  body.hide-footer .report-footer {
+    display: none !important;
+  }
+
   .rpt-table th {
     background-color: #1F4E79 !important;
     color: #ffffff !important;
@@ -430,6 +471,9 @@ td.left { text-align: left; padding-left: 8px; }
     <div class="sub">ลุ่มน้ำมูลส่วนที่ 1 | อ้างอิง สนทช. (2563) และรายงานลุ่มน้ำหลักฯ (พ.ศ. 2544 / 2548)</div>
   </div>
   <div class="topbar-actions">
+    <button type="button" class="btn btn-footer-toggle active" id="btnFooter" onclick="toggleFooter()" title="เปิด/ปิด ท้ายกระดาษ">
+      <span class="check">✓</span> ท้ายกระดาษ
+    </button>
     <button class="btn btn-outline" onclick="resetDefaults()">↺ ค่าเริ่มต้น</button>
     <button class="btn btn-primary" onclick="showReport()">📄 ดูรายงาน</button>
     <button class="btn btn-accent" onclick="printReport()">🖨 พิมพ์ / ส่งออก PDF</button>
@@ -939,7 +983,20 @@ function resetDefaults() {
   document.getElementById("staQF").value = 13;
   document.getElementById("projectName").value =
     "โครงการประตูระบายน้ำบ้านสนวน ตำบลหนองไข่น้ำ อำเภอเมืองนครราชสีมา จังหวัดนครราชสีมา";
+  // เปิดท้ายกระดาษกลับ
+  const btn = document.getElementById("btnFooter");
+  if (btn) {
+    btn.classList.add("active");
+    document.body.classList.remove("hide-footer");
+  }
   recalc();
+}
+
+/** เปิด/ปิด ท้ายกระดาษรายงาน */
+function toggleFooter() {
+  const btn = document.getElementById("btnFooter");
+  const isOn = btn.classList.toggle("active");
+  document.body.classList.toggle("hide-footer", !isOn);
 }
 
 /* ===================== CALCULATE ===================== */
